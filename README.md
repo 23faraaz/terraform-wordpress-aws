@@ -460,6 +460,8 @@ This project is intentionally scoped as a single-instance learning deployment. T
 - Database credentials are defined in the user-data script for assignment simplicity
 - Terraform state is local rather than stored in a remote backend
 
+The MariaDB password is hardcoded in the EC2 user-data script for assignment simplicity. This is intentionally documented as a demo-only limitation. In a production environment, credentials should be stored in AWS Secrets Manager or SSM Parameter Store and injected securely at deployment time.
+
 ---
 
 ## Production Improvements
@@ -477,6 +479,7 @@ For a production-ready version, I would add:
 - S3 remote backend with DynamoDB state locking
 - CI/CD pipeline with plan review before apply
 - Backup and restore strategy
+- Replace hardcoded demo database credentials with AWS Secrets Manager or SSM Parameter Store
 
 ---
 

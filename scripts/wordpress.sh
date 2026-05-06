@@ -1,6 +1,12 @@
 #!/bin/bash
 set -euo pipefail
 
+# =============================================================================
+# WordPress Installation Script for Amazon Linux 2023
+# Runs as EC2 user data on first boot
+# Logs to /var/log/user-data.log for debugging
+# =============================================================================
+
 exec > >(tee /var/log/user-data.log | logger -t user-data) 2>&1
 
 echo "=== WordPress install started: $(date) ==="
@@ -13,7 +19,7 @@ WEB_ROOT="/var/www/html"
 echo ">>> Updating system packages..."
 dnf update -y
 
-echo ">>> Installing Apache, PHP, MariaDB, and dependencies..."
+echo ">>> Installing Apache, PHP, MariaDB and required tools..."
 dnf install -y \
   httpd \
   mariadb105-server \
@@ -26,11 +32,11 @@ dnf install -y \
   wget \
   tar
 
-echo ">>> Starting and enabling httpd and mariadb..."
+echo ">>> Starting and enabling Apache and MariaDB..."
 systemctl enable --now httpd
 systemctl enable --now mariadb
 
-echo ">>> Configuring MariaDB..."
+echo ">>> Creating WordPress database and user..."
 mysql -u root <<EOF
 CREATE DATABASE IF NOT EXISTS ${DB_NAME};
 CREATE USER IF NOT EXISTS '${DB_USER}'@'localhost' IDENTIFIED BY '${DB_PASSWORD}';
@@ -48,7 +54,7 @@ echo ">>> Deploying WordPress to ${WEB_ROOT}..."
 rm -f "${WEB_ROOT}/index.html"
 cp -r /tmp/wordpress/* "${WEB_ROOT}/"
 
-echo ">>> Writing wp-config.php..."
+echo ">>> Creating wp-config.php..."
 cp "${WEB_ROOT}/wp-config-sample.php" "${WEB_ROOT}/wp-config.php"
 
 sed -i "s/database_name_here/${DB_NAME}/" "${WEB_ROOT}/wp-config.php"
@@ -57,7 +63,7 @@ sed -i "s/password_here/${DB_PASSWORD}/" "${WEB_ROOT}/wp-config.php"
 
 echo "define('DISALLOW_FILE_EDIT', true);" >> "${WEB_ROOT}/wp-config.php"
 
-echo ">>> Setting permissions..."
+echo ">>> Setting WordPress file permissions..."
 chown -R apache:apache "${WEB_ROOT}"
 find "${WEB_ROOT}" -type d -exec chmod 755 {} \;
 find "${WEB_ROOT}" -type f -exec chmod 644 {} \;
@@ -65,8 +71,7 @@ find "${WEB_ROOT}" -type f -exec chmod 644 {} \;
 echo ">>> Restarting Apache..."
 systemctl restart httpd
 
-echo ">>> Health check..."
-sleep 5
+echo ">>> Running health checks..."
 
 if systemctl is-active --quiet httpd; then
   echo "✓ httpd is running"
@@ -84,6 +89,11 @@ else
   exit 1
 fi
 
-curl -I http://localhost || wget -S --spider http://localhost
+if curl -I http://localhost; then
+  echo "✓ WordPress is responding locally over HTTP"
+else
+  echo "✗ WordPress local HTTP check failed"
+  exit 1
+fi
 
 echo "=== WordPress install completed successfully: $(date) ==="

@@ -119,9 +119,9 @@ sudo cat /var/lib/cloud/instance/user-data.txt | head -80
 
 The file was empty or missing during the first failed attempts.
 
-This showed that the EC2 instance had launched, but the local bootstrap script being referenced by Terraform was empty at that stage.
+This showed that the EC2 instance had launched, but the WordPress bootstrap script was not being passed or saved correctly at that stage.
 
-## Step 6: Identify Empty Local Bootstrap Script
+## Step 6: Identify Empty `wordpress.sh`
 
 I checked the local user-data script from the Terraform project folder:
 
@@ -322,8 +322,6 @@ The security group was already correct, so repeatedly changing network rules wou
 
 Terraform can create the EC2 instance successfully even if the bootstrap script is empty or incorrect. Checking `/var/lib/cloud/instance/user-data.txt` and `/var/log/user-data.log` was essential.
 
-This reinforced the importance of validating the actual runtime state of the instance rather than assuming that a successful Terraform apply means the application layer was configured successfully.
-
 ### 3. Replacing the instance is necessary for first-boot scripts
 
 User data runs at first boot. When changing the bootstrap script, I replaced the EC2 instance to ensure the script ran from a clean state.
@@ -359,4 +357,4 @@ Validation evidence:
 
 The main issue was not the AWS network configuration. The security group and public subnet were working correctly. The real failures were in the EC2 bootstrap process: an empty user-data file, a mistyped package name, and an Amazon Linux 2023 package conflict.
 
-By troubleshooting layer by layer, I isolated each fault without making unnecessary network or architecture changes. I corrected the bootstrap script, replaced the instance to force a clean first-boot run, and validated the final deployment from both inside the EC2 instance and from the public browser endpoint.
+By troubleshooting layer by layer, I isolated each fault, corrected the script, replaced the instance, and validated the final deployment from both inside the EC2 instance and from the public browser endpoint.
