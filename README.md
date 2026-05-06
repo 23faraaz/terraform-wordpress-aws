@@ -173,7 +173,7 @@ Both Apache and MariaDB are active on the EC2 instance.
 ![Services Running](screenshots/07-services-running.png)
 
 ---
-image.png
+
 ### AWS Architecture Diagram
 
 The AWS architecture diagram shows the Terraform-managed WordPress deployment, including the VPC, public subnet, route table, security group, EC2 instance, application stack and encrypted root volume.
